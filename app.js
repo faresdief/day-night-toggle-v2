@@ -450,10 +450,10 @@ const coronaMat = new THREE.ShaderMaterial({
     uniform vec2 uSunOffset;
     void main(){
       float r = length(vPos);
-      float w = max(1.2, uMoonR * 0.020);
-      float ring = exp(-pow((r - uMoonR * 1.000) / w, 2.0)) * 0.30;
+      float w = max(1.6, uMoonR * mix(0.020, 0.044, uNight));
+      float ring = exp(-pow((r - uMoonR * 1.000) / w, 2.0)) * mix(0.30, 0.235, uNight);
       ring += exp(-pow((r - uMoonR * 1.004) / (w * 2.4), 2.0)) * 0.13;
-      float glow = exp(-max(0.0, r - uMoonR) / (uMoonR * 0.13)) * 0.15;
+      float glow = exp(-max(0.0, r - uMoonR) / (uMoonR * mix(0.13, 0.185, uNight))) * mix(0.15, 0.21, uNight);
       float lowBias = 0.97 + mix(0.14, 0.05, uNight) * (vPos.y / uMoonR) + mix(0.07, 0.03, uNight) * (-vPos.x / uMoonR);
       float ds = length(vPos - uSunOffset);
       float behind = exp(-max(0.0, ds - uSunR * 0.86) / (uSunR * 0.46));
@@ -514,10 +514,10 @@ const moonMat = new THREE.ShaderMaterial({
       float sunward = clamp(N.x * 0.85 + 0.15, 0.0, 1.0);
       float bloom = pow(1.0 - ndv, 1.80) * smoothstep(0.10, 0.75, sunward);
       col += vec3(0.98, 0.96, 0.93) * bloom * 2.40 * (1.0 - uNight);
-      float rim = pow(1.0 - ndv, 4.2);
+      float rim = mix(pow(1.0 - ndv, 4.2), pow(1.0 - ndv, 2.0), uNight);
       col += vec3(1.0, 0.965, 0.905) * rim * uRim;
       col = mix(col, col * vec3(0.88, 0.95, 1.07), uNight);
-      col += alb * vec3(0.052, 0.055, 0.066) * pow(ndv, 2.20) * uNight;
+      col += alb * vec3(0.092, 0.097, 0.116) * pow(ndv, 1.80) * uNight;
       col += vec3(0.30, 0.32, 0.36) * pow(1.0 - ndv, 9.0) * uNight * 0.10;
       gl_FragColor = vec4(col, 1.0);
     }
@@ -641,14 +641,14 @@ function buildVortex(count, innerR, outerR) {
   const unit = innerR / 100;
   let vp = 0, ip = 0;
   for (let i = 0; i < count; i++) {
-    const collar = rnd() < 0.50;
-    const rr = collar ? innerR * (1.0 + rnd() * 0.55)
+    const collar = rnd() < 0.42;
+    const rr = collar ? innerR * (1.0 + rnd() * 0.22)
                       : innerR + (outerR - innerR) * Math.pow(rnd(), 1.85);
     const a0 = collar ? rnd() * Math.PI * 2
-                      : 2.10 + (rnd() - 0.5) * 3.20;
+                      : 2.05 + (rnd() - 0.5) * 1.90;
     const lenPx = collar
-      ? (10 + rnd() * 30) * unit
-      : (14 + Math.pow(rnd(), 1.60) * 46) * unit * (0.80 + 0.40 * (rr / outerR));
+      ? (8 + rnd() * 20) * unit
+      : (18 + Math.pow(rnd(), 1.60) * 62) * unit * (0.80 + 0.40 * (rr / outerR));
     const dth = (lenPx / Math.max(rr, 1.0)) * (0.85 + rnd() * 0.90) * (rnd() < 0.85 ? -1 : 1);
     const dr = lenPx * (0.08 + rnd() * 0.30);
     const w = (collar ? 1.20 + rnd() * 2.20 : 1.00 + rnd() * 2.20) * unit;
@@ -802,7 +802,7 @@ function layout() {
   button.style.height = pillH + 'px';
 
   vortex.geometry.dispose();
-  vortexGeo = buildVortex(2000, L.moonR * 1.02, L.moonR * 2.6);
+  vortexGeo = buildVortex(2600, L.moonR * 1.02, L.moonR * 3.1);
   vortex.geometry = vortexGeo;
 
   applyState();
