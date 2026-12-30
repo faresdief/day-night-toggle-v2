@@ -67,7 +67,7 @@ function makeMoonTexture() {
       const fine = fbm(dx * 11.0, dy * 11.0, dz * 11.0, 2);
       let v = 0.690 + (n1 - 0.5) * 0.22 + (fine - 0.5) * 0.060;
       const m = smoothstep(0.455, 0.700, maria);
-      v -= 0.165 * m;
+      v -= 0.205 * m;
       v = clamp(v, 0, 1);
       const g = Math.round(v * 255);
       const i = (y * NW + x) * 4;
@@ -86,7 +86,7 @@ function makeMoonTexture() {
   const rnd = mulberry32(20260822);
   ctx.save();
   // fine grain: many tiny, low-contrast pocks
-  for (let i = 0; i < 340; i++) {
+  for (let i = 0; i < 520; i++) {
     const cx = rnd() * TW;
     const cy = TH * 0.06 + rnd() * TH * 0.88;
     const lat = (cy / TH - 0.5) * Math.PI;
@@ -97,9 +97,9 @@ function makeMoonTexture() {
     ctx.scale(stretch, 1);
     ctx.filter = 'blur(0.85px)';
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r0);
-    g.addColorStop(0.00, 'rgba(40,40,44,0.030)');
-    g.addColorStop(0.70, 'rgba(30,30,34,0.042)');
-    g.addColorStop(0.90, 'rgba(255,255,255,0.050)');
+    g.addColorStop(0.00, 'rgba(40,40,44,0.026)');
+    g.addColorStop(0.70, 'rgba(30,30,34,0.036)');
+    g.addColorStop(0.90, 'rgba(255,255,255,0.042)');
     g.addColorStop(1.00, 'rgba(255,255,255,0.000)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(0, 0, r0, 0, Math.PI * 2); ctx.fill();
@@ -120,9 +120,9 @@ function makeMoonTexture() {
       ctx.scale(stretch, 1);
       ctx.filter = 'blur(1.0px)';
       const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r0);
-      g.addColorStop(0.00, 'rgba(34,34,38,0.048)');
-      g.addColorStop(0.70, 'rgba(24,24,28,0.060)');
-      g.addColorStop(0.905, 'rgba(255,255,255,0.110)');
+      g.addColorStop(0.00, 'rgba(34,34,38,0.042)');
+      g.addColorStop(0.70, 'rgba(24,24,28,0.052)');
+      g.addColorStop(0.905, 'rgba(255,255,255,0.090)');
       g.addColorStop(1.00, 'rgba(255,255,255,0.000)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(0, 0, r0, 0, Math.PI * 2); ctx.fill();
@@ -146,8 +146,8 @@ function makeMoonTexture() {
     ctx.filter = 'blur(0.6px)';
     // floor
     const gf = ctx.createRadialGradient(0, 0, 0, 0, 0, r0 * 0.94);
-    gf.addColorStop(0.00, 'rgba(20,20,24,0.190)');
-    gf.addColorStop(0.55, 'rgba(26,26,30,0.150)');
+    gf.addColorStop(0.00, 'rgba(20,20,24,0.155)');
+    gf.addColorStop(0.55, 'rgba(26,26,30,0.122)');
     gf.addColorStop(1.00, 'rgba(30,30,34,0.030)');
     ctx.fillStyle = gf;
     ctx.beginPath(); ctx.arc(0, 0, r0 * 0.94, 0, Math.PI * 2); ctx.fill();
@@ -162,7 +162,7 @@ function makeMoonTexture() {
     ctx.beginPath(); ctx.arc(0, 0, r0 * 1.00, 0, Math.PI * 2); ctx.clip();
     const gr = ctx.createRadialGradient(-r0 * 0.14, -r0 * 0.18, r0 * 0.62, -r0 * 0.14, -r0 * 0.18, r0 * 1.06);
     gr.addColorStop(0.00, 'rgba(255,255,255,0.00)');
-    gr.addColorStop(0.72, 'rgba(255,255,255,0.34)');
+    gr.addColorStop(0.72, 'rgba(255,255,255,0.20)');
     gr.addColorStop(1.00, 'rgba(255,255,255,0.04)');
     ctx.fillStyle = gr;
     ctx.fillRect(-r0 * 1.2, -r0 * 1.2, r0 * 2.4, r0 * 2.4);
@@ -250,8 +250,8 @@ const skyMat = new THREE.ShaderMaterial({
       vec2 p = vPos;
       float vy = clamp(p.y / uRes.y + 0.5, 0.0, 1.0);
       float ux = p.x / uRes.x + 0.5;
-      vec3 edgeCol = vec3(0.908, 0.904, 0.884);
-      vec3 midCol  = vec3(0.966, 0.949, 0.914);
+      vec3 edgeCol = vec3(0.906, 0.898, 0.882);
+      vec3 midCol  = vec3(0.957, 0.929, 0.902);
       float gl = exp(-pow(length((vec2(ux, vy) - vec2(0.62, 0.50)) * vec2(1.0 / 0.45, 1.0 / 0.85)), 2.0));
       vec3 day = mix(edgeCol, midCol, clamp(gl, 0.0, 1.0));
       float ds = length(p - uSun);
@@ -259,8 +259,8 @@ const skyMat = new THREE.ShaderMaterial({
       day += vec3(0.014, 0.011, 0.002) * exp(-max(0.0, ds - uSunR * 0.6) / (uSunR * 0.95));
       float vig = length(p / uRes * vec2(1.0, 0.85));
       day *= 1.0 - 0.030 * smoothstep(0.34, 1.0, vig);
-      vec3 night = vec3(0.062, 0.077, 0.089) * mix(0.84, 1.14, vy);
-      vec3 twilight = vec3(0.315, 0.350, 0.425) * mix(0.92, 1.06, vy);
+      vec3 night = vec3(0.059, 0.062, 0.082) * mix(0.95, 1.06, vy);
+      vec3 twilight = vec3(0.431, 0.471, 0.627) * mix(0.94, 1.05, vy);
       vec3 col = uNight < 0.5 ? mix(day, twilight, uNight * 2.0)
                               : mix(twilight, night, (uNight - 0.5) * 2.0);
       col *= 1.0 - 0.10 * smoothstep(0.30, 1.05, length(p / uRes * vec2(1.0, 0.9))) * uNight;
@@ -311,10 +311,9 @@ const trackMat = new THREE.ShaderMaterial({
       dayIn *= 1.0 - 0.055 * exp(-dd / (uPillH * 0.010));
 
       // ---- night interior
-      vec3 nightIn = vec3(0.074, 0.076, 0.086);
-      nightIn += vec3(0.030, 0.031, 0.037) * exp(-dd / (uPillH * 0.13)) * smoothstep(0.42, 1.0, v);
-      nightIn *= 1.0 - 0.42 * exp(-dd / (uPillH * 0.16)) * smoothstep(0.55, 0.0, v);
-      nightIn *= 1.0 - 0.35 * exp(-dd / (uPillH * 0.30)) * smoothstep(0.55, 0.0, v);
+      vec3 nightIn = vec3(0.042, 0.045, 0.058);
+      nightIn += vec3(0.022, 0.022, 0.026) * exp(-abs(p.x - uMoonX) / (uPillH * 1.15));
+      nightIn *= 0.95 + 0.11 * v;
 
       // moon cast shadow, clipped to the pill
       float dmx = (p.x - uMoonX) / (uPillH * 0.60);
@@ -326,18 +325,18 @@ const trackMat = new THREE.ShaderMaterial({
 
       // groove line hugging the inner edge
       float gw = max(1.0, uPillH * 0.008);
-      float groove = exp(-pow((dd - gw * 2.2) / (gw * 1.35), 2.0)) * mix(0.070, 0.016, uNight) * smoothstep(0.95, 0.10, v);
+      float groove = exp(-pow((dd - gw * 2.2) / (gw * 1.35), 2.0)) * mix(0.070, 0.007, uNight) * smoothstep(0.95, 0.10, v);
       // dark lip right at the edge
-      float lip = exp(-dd / (gw * 1.9)) * mix(0.032, 0.004, uNight);
+      float lip = exp(-dd / (gw * 1.9)) * mix(0.032, 0.003, uNight);
       vec3 col = inner + groove - lip;
-      col += vec3(0.020, 0.021, 0.026) * exp(-dd / (gw * 2.6)) * smoothstep(0.34, 0.98, v) * uNight;
+      col += vec3(0.020, 0.021, 0.026) * exp(-dd / (gw * 2.6)) * smoothstep(0.34, 0.98, v) * uNight * 0.30;
 
       // ---- outer drop shadow
       float dOut = max(0.0, d);
       float sh = exp(-dOut / (uPillH * 0.050)) * 0.13;
       float sh2 = exp(-dOut / (uPillH * 0.34)) * 0.026;
       vec3 shadowCol = mix(vec3(0.30, 0.28, 0.26), vec3(0.0), uNight);
-      float finalA = inside + (1.0 - inside) * (sh + sh2) * mix(1.0, 0.45, uNight);
+      float finalA = inside + (1.0 - inside) * (sh + sh2) * mix(1.0, 0.10, uNight);
       vec3 finalCol = mix(shadowCol, col, inside);
       gl_FragColor = vec4(finalCol, finalA);
     }
@@ -392,12 +391,12 @@ const haloMat = new THREE.ShaderMaterial({
       float R = uSunR;
       float half_ = R * 4.5;
       float x = max(0.0, r - R * 0.97);
-      float inner = exp(-x / (R * 0.085)) * 0.13;
-      float mid   = exp(-x / (R * 0.26))  * 0.115;
-      float outer = exp(-x / (R * 0.95))  * 0.045 * (1.0 - uNight * 0.55);
+      float inner = exp(-x / (R * 0.070)) * 0.010;
+      float mid   = exp(-x / (R * 0.34))  * 0.012;
+      float outer = exp(-x / (R * 1.20))  * 0.008 * (1.0 - uNight * 0.55);
       float h = (inner + mid) * (1.0 - uNight * 0.97) + outer;
       float window = 1.0 - smoothstep(half_ * 0.40, half_ * 0.96, r);
-      vec3 warm = mix(vec3(1.0, 0.905, 0.60), vec3(1.0, 0.99, 0.94), clamp(inner * 3.4, 0.0, 1.0));
+      vec3 warm = mix(vec3(1.0, 0.960, 0.640), vec3(1.0, 0.995, 0.900), clamp(inner * 14.0, 0.0, 1.0));
       vec3 cool = vec3(0.93, 0.95, 1.0);
       vec3 col = mix(warm, cool, uNight * 0.72);
       float inten = 1.0;
@@ -422,10 +421,10 @@ const sunCoreMat = new THREE.ShaderMaterial({
     uniform float uSunR, uNight, uEclipse;
     void main(){
       float r = length(vPos) / uSunR;
-      float a = smoothstep(1.005, 0.905, r) * (1.0 - uEclipse);
-      vec3 c = mix(vec3(1.0, 1.0, 0.976), vec3(1.0, 0.988, 0.790), smoothstep(0.42, 1.05, r));
-      c = mix(c, vec3(1.0, 0.998, 0.972), exp(-pow(r / 0.80, 2.0)) * 0.45);
-      c *= (1.0 - 0.030 * smoothstep(0.45, 1.00, r)) * 0.965;
+      float a = smoothstep(1.020, 0.945, r) * (1.0 - uEclipse);
+      float e = smoothstep(0.30, 1.00, r);
+      vec3 c = mix(vec3(1.0, 1.0, 0.958), vec3(1.0, 0.980, 0.752), pow(e, 1.55));
+      c = mix(c, vec3(1.0, 0.930, 0.600), smoothstep(0.90, 1.00, r) * 0.75);
       gl_FragColor = vec4(c, a);
     }
   `,
@@ -450,15 +449,15 @@ const coronaMat = new THREE.ShaderMaterial({
     uniform vec2 uSunOffset;
     void main(){
       float r = length(vPos);
-      float w = max(1.05, uMoonR * 0.008);
-      float ring = exp(-pow((r - uMoonR * 0.998) / w, 2.0)) * 0.34;
-      ring += exp(-pow((r - uMoonR * 1.002) / (w * 2.6), 2.0)) * 0.12;
-      float glow = exp(-max(0.0, r - uMoonR) / (uMoonR * 0.34)) * 0.13;
-      float lowBias = 0.62 + 0.55 * (0.5 - 0.5 * (vPos.y / uMoonR));
+      float w = max(1.2, uMoonR * 0.020);
+      float ring = exp(-pow((r - uMoonR * 1.000) / w, 2.0)) * 0.30;
+      ring += exp(-pow((r - uMoonR * 1.004) / (w * 2.4), 2.0)) * 0.13;
+      float glow = exp(-max(0.0, r - uMoonR) / (uMoonR * 0.13)) * 0.15;
+      float lowBias = 0.95 + 0.14 * (vPos.y / uMoonR) + 0.07 * (-vPos.x / uMoonR);
       float ds = length(vPos - uSunOffset);
       float behind = exp(-max(0.0, ds - uSunR * 0.86) / (uSunR * 0.46));
       float a = (ring + glow) * behind * uEclipse * lowBias;
-      gl_FragColor = vec4(vec3(1.0, 0.898, 0.772) * a, 1.0);
+      gl_FragColor = vec4(vec3(1.0, 0.960, 0.900) * a, 1.0);
     }
   `,
   transparent: true,
@@ -503,14 +502,16 @@ const moonMat = new THREE.ShaderMaterial({
       vec3 alb = texture2D(uTex, vUv).rgb;
       float ndl = dot(N, uLight);
       float diff = pow(clamp(ndl * 0.5 + 0.5, 0.0, 1.0), 1.45);
-      float amb = mix(0.715, 0.062, uNight);
-      float dstr = mix(0.610, 0.030, uNight);
+      float amb = mix(0.840, 0.050, uNight);
+      float dstr = mix(0.400, 0.026, uNight);
       vec3 col = alb * (amb + diff * dstr);
       float ndv = clamp(dot(N, V), 0.0, 1.0);
       col *= mix(0.795, 1.0, pow(ndv, 0.52));
       vec3 R = reflect(-uLight, N);
       float spec = pow(clamp(dot(R, V), 0.0, 1.0), 26.0);
       col += vec3(0.020, 0.020, 0.019) * spec * (1.0 - uNight);
+      float lit = clamp(ndl, 0.0, 1.0);
+      col += vec3(0.42, 0.42, 0.40) * pow(lit, 4.0) * pow(1.0 - ndv, 1.6) * (1.0 - uNight);
       float rim = pow(1.0 - ndv, 4.2);
       col += vec3(0.92, 0.94, 1.0) * rim * uRim;
       col = mix(col, col * vec3(0.88, 0.95, 1.07), uNight);
@@ -541,14 +542,16 @@ function buildStars(count) {
     pos[i * 3] = rnd() - 0.5;
     pos[i * 3 + 1] = rnd() - 0.5;
     pos[i * 3 + 2] = 0;
-    const m = Math.pow(rnd(), 3.4);
-    size[i] = 0.45 + m * 6.2;
+    const m = Math.pow(rnd(), 2.7);
+    let sz = 0.55 + m * 4.6;
+    const big = rnd() > 0.958;
+    if (big) sz = 9.0 + rnd() * 11.0;
+    size[i] = sz;
     seed[i] = rnd();
     stk[i] = 0.0;
     ang[i] = -1.05 + (rnd() - 0.5) * 0.55;
-    if (stk[i] > 0) size[i] = 6.0 + rnd() * 16.0;
     const warm = rnd();
-    const base = 0.42 + 0.58 * Math.pow(rnd(), 1.6);
+    const base = (0.40 + 0.60 * Math.pow(rnd(), 1.9)) * (big ? 1.45 : 1.0);
     col[i * 3] = base * lerp(1.0, 0.95, warm);
     col[i * 3 + 1] = base * lerp(1.0, 0.97, warm);
     col[i * 3 + 2] = base * lerp(1.0, 0.88, warm);
@@ -597,10 +600,11 @@ const starMat = new THREE.ShaderMaterial({
       vec2 qq = vec2(c * q.x + sn * q.y, -sn * q.x + c * q.y);
       qq.y *= mix(1.0, 5.5, vS);
       float r = length(qq) * 2.0;
-      float a = exp(-pow(r / 0.42, 2.0));
-      a += exp(-pow(r / 0.90, 2.0)) * 0.26;
+      float a = exp(-pow(r / 0.34, 2.0));
+      a += exp(-pow(r / 0.85, 2.0)) * 0.20;
+      a += exp(-pow(r / 1.90, 2.0)) * 0.055;
       a *= mix(1.0, 0.85, vS);
-      gl_FragColor = vec4(vC * a * vA * uNight * 1.12, 1.0);
+      gl_FragColor = vec4(vC * a * vA * uNight * 0.72, 1.0);
     }
   `,
   transparent: true,
@@ -608,7 +612,7 @@ const starMat = new THREE.ShaderMaterial({
   depthWrite: false,
   depthTest: true,
 });
-const stars = new THREE.Points(buildStars(430), starMat);
+const stars = new THREE.Points(buildStars(300), starMat);
 stars.position.z = -60;
 stars.renderOrder = 2;
 scene.add(stars);
@@ -634,13 +638,13 @@ function buildVortex(count, innerR, outerR) {
   const unit = innerR / 100;
   let vp = 0, ip = 0;
   for (let i = 0; i < count; i++) {
-    const rr = innerR + (outerR - innerR) * Math.pow(rnd(), 1.70);
+    const rr = innerR + (outerR - innerR) * Math.pow(rnd(), 0.95);
     const arm = (i % 3) * (Math.PI * 2 / 3);
-    const onArm = rnd() < 0.93;
+    const onArm = rnd() < 0.78;
     const a0 = onArm
-      ? arm + 2.35 * Math.log(rr / innerR) + (rnd() - 0.5) * 0.80
+      ? arm + 2.35 * Math.log(rr / innerR) + (rnd() - 0.5) * 1.30
       : rnd() * Math.PI * 2;
-    const lenPx = (7 + Math.pow(rnd(), 1.75) * 62) * unit * (0.70 + 0.60 * (rr / outerR));
+    const lenPx = (6 + Math.pow(rnd(), 1.90) * 46) * unit * (0.70 + 0.60 * (rr / outerR));
     const kRad = (rnd() - 0.5) * 1.35;
     const arc = lenPx / Math.max(rr, 1.0);
     const w = (0.65 + rnd() * 1.55) * unit;
@@ -725,7 +729,7 @@ const vortexMat = new THREE.ShaderMaterial({
       vec3 c = mix(vCool, vWarm, clamp(uWarm * 1.35 + 0.42, 0.0, 1.0));
       float radial = smoothstep(0.0, 0.07, vR) * mix(1.0, 0.30, pow(vR, 0.95));
       float b = 0.35 + 0.65 * vSeed;
-      gl_FragColor = vec4(c * taper * uVortex * b * radial * 0.52, 1.0);
+      gl_FragColor = vec4(c * taper * uVortex * b * radial * 0.62, 1.0);
     }
   `,
   transparent: true,
@@ -757,13 +761,13 @@ function layout() {
   camera.left = -W / 2; camera.right = W / 2; camera.top = H / 2; camera.bottom = -H / 2;
   camera.updateProjectionMatrix();
 
-  const pillH = clamp(Math.min(H * 0.395, (W * 0.86) / 2.0), 92, 380);
-  const pillW = pillH * 2.00;
+  const pillH = clamp(Math.min(H * 0.389, (W * 0.86) / 2.0), 92, 900);
+  const pillW = pillH * 2.107;
   L.pillH = pillH; L.pillW = pillW;
-  L.moonR = pillH * 0.472;
-  L.sunR = pillH * 0.472;
-  L.dayX = -pillH * 0.635;
-  L.sunX = pillH * 0.615;
+  L.moonR = pillH * 0.432;
+  L.sunR = pillH * 0.393;
+  L.dayX = -pillH * 0.561;
+  L.sunX = pillH * 0.604;
   L.nightX = L.sunX;
   L.y = 0;
 
@@ -794,7 +798,7 @@ function layout() {
   button.style.height = pillH + 'px';
 
   vortex.geometry.dispose();
-  vortexGeo = buildVortex(16000, L.moonR * 1.02, L.moonR * 4.6);
+  vortexGeo = buildVortex(16000, L.moonR * 1.02, L.moonR * 4.0);
   vortex.geometry = vortexGeo;
 
   applyState();
@@ -807,7 +811,7 @@ const S = {
   night: false,
   animating: false,
   from: 0, to: 0, t: 1,
-  dur: reduced ? 0.5 : 2.3,
+  dur: reduced ? 0.5 : 3.3,
   spin: 0,
 };
 
@@ -827,6 +831,7 @@ function setNight(v, animate) {
   if (animate && !reduced) {
     S.from = S.to; // start from wherever we are now
     S.to = target;
+    S.dur = target === 1 ? 3.30 : 3.00;
     S.t = 0;
     S.animating = true;
   } else {
@@ -839,14 +844,20 @@ function applyState() {
   const t = S.t;
   const from = S.from, to = S.to;
   const moving = S.animating;
-  const peak = moving ? smoothstep(0.0, 0.26, t) * (1.0 - smoothstep(0.42, 0.95, t)) : 0;
+  const toNight = to === 1;
+  const peak = moving
+    ? (toNight ? smoothstep(0.0, 0.11, t) * (1.0 - smoothstep(0.30, 0.92, t))
+               : smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.30, 0.90, t)))
+    : 0;
 
   // night factor for sky / track / stars
-  const nf = moving ? lerp(from, to, smoothstep(0.0, 0.36, t)) : to;
+  const nf = moving
+    ? lerp(from, to, toNight ? smoothstep(0.0, 0.150, t) : smoothstep(0.130, 0.500, t))
+    : to;
   U.uNight.value = nf;
 
   // moon travel
-  const travel = moving ? easeInOutCubic(clamp(t / 0.42, 0, 1)) : 1;
+  const travel = moving ? easeInOutCubic(clamp(t / (toNight ? 0.145 : 0.165), 0, 1)) : 1;
   const x0 = from === 0 ? L.dayX : L.nightX;
   const x1 = to === 0 ? L.dayX : L.nightX;
   const moonX = lerp(x0, x1, travel);
@@ -870,8 +881,8 @@ function applyState() {
   const steady = 0.0;
   U.uVortex.value = steady + 0.72 * peak;
   if (moving) {
-    if (to === 1) U.uWarm.value = 1.0 - smoothstep(0.30, 0.80, t);
-    else U.uWarm.value = 0.30 + 0.70 * smoothstep(0.0, 0.25, t);
+    if (to === 1) U.uWarm.value = 1.0 - smoothstep(0.30, 0.55, t);
+    else U.uWarm.value = 0.30 + 0.70 * smoothstep(0.0, 0.22, t);
     U.uPush.value = to === 0 ? 1.1 * Math.pow(peak, 1.3) : 0;
   } else {
     U.uWarm.value = to === 1 ? 0.0 : 0.6;
