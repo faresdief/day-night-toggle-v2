@@ -218,9 +218,10 @@ const trackMat = new THREE.ShaderMaterial({
       dayIn *= 1.0 - 0.055 * exp(-dd / (uPillH * 0.010));
 
       // ---- night interior
-      vec3 nightIn = vec3(0.042, 0.045, 0.058);
+      vec3 nightIn = vec3(0.034, 0.037, 0.048);
       nightIn += vec3(0.022, 0.022, 0.026) * exp(-abs(p.x - uMoonX) / (uPillH * 1.15));
       nightIn *= 0.95 + 0.11 * v;
+      nightIn += vec3(0.030, 0.032, 0.040) * exp(-dd / (max(1.0, uPillH * 0.008) * 3.0)) * uNight;
 
       // moon cast shadow, clipped to the pill
       float dmx = (p.x - uMoonX) / (uPillH * 0.60);
@@ -662,8 +663,8 @@ const vortexMat = new THREE.ShaderMaterial({
 });
 let vortexGeo = buildVortex(42000, 110, 430);
 const vortex = new THREE.Mesh(vortexGeo, vortexMat);
-vortex.position.z = -35;
-vortex.renderOrder = 3;
+vortex.position.z = -50;
+vortex.renderOrder = 5;
 scene.add(vortex);
 
 /* ------------------------------------------------------------------ */
@@ -767,27 +768,29 @@ function applyState() {
   const from = S.from, to = S.to;
   const moving = S.animating;
   const toNight = to === 1;
-  const peak = moving
-    ? (toNight ? smoothstep(0.0, 0.11, t) * (1.0 - smoothstep(0.30, 0.92, t))
-               : smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.30, 0.90, t)))
-    : 0;
+  // the whole move is spread across the animation: 3% -> 73%, then it settles
+  const mt = clamp((t - 0.03) / 0.70, 0, 1);
+  const peak = moving ? Math.pow(Math.sin(Math.PI * mt), 1.80) : 0;
+  const travel = moving ? easeInOutCubic(mt) : 1;
 
-  // night factor for sky / track / stars
-  const nf = moving
-    ? lerp(from, to, toNight ? smoothstep(0.0, 0.150, t) : smoothstep(0.130, 0.500, t))
-    : to;
+  // night factor follows the moon, so a mid frame is really mid
+  const nf = moving ? lerp(from, to, smoothstep(0.0, 1.0, mt)) : to;
   U.uNight.value = nf;
 
-  // moon travel
-  const travel = moving ? easeInOutCubic(clamp(t / (toNight ? 0.145 : 0.165), 0, 1)) : 1;
   const x0 = from === 0 ? L.dayX : L.nightX;
   const x1 = to === 0 ? L.dayX : L.nightX;
   const moonX = lerp(x0, x1, travel);
-  moon.position.set(moonX, L.y, 0);
-  vortex.position.x = moonX;
+  // the pill rolls with the moon instead of the moon sliding alone
+  const roll = moving ? 0.055 * Math.sin(Math.PI * mt) : 0;
+  track.rotation.z = roll;
+  const rc = Math.cos(roll), rs = Math.sin(roll);
+  const rpx = moonX * rc, rpy = L.y + moonX * rs;
+  moon.position.set(rpx, rpy, 0);
+  vortex.position.set(rpx, rpy, -50);
   trackMat.uniforms.uMoonX.value = moonX;
-  moonShadow.position.set(moonX, L.y - L.moonR * 0.20, -30);
-  corona.position.set(moonX, L.y, 10);
+  moonShadow.position.set(rpx, rpy - L.moonR * 0.20, -30);
+  corona.position.set(rpx, rpy, 10);
+  button.style.transform = roll ? 'rotate(' + (roll * 180 / Math.PI).toFixed(2) + 'deg)' : '';
 
   const dist = Math.abs(moonX - L.sunX);
   const cover = clamp((L.moonR + L.sunR - dist) / (L.moonR + L.sunR), 0, 1);
@@ -800,12 +803,10 @@ function applyState() {
   moonMat.uniforms.uRim.value = moonNight * 0.34 + Math.pow(cover, 2.0) * 0.10 + (1 - moonNight) * 0.14;
 
   // vortex
-  const steady = 0.0;
-  U.uVortex.value = steady + 0.72 * peak;
+  U.uVortex.value = 0.58 * peak * (0.42 + 0.58 * nf);
   if (moving) {
-    if (to === 1) U.uWarm.value = 1.0 - smoothstep(0.30, 0.55, t);
-    else U.uWarm.value = 0.30 + 0.70 * smoothstep(0.0, 0.22, t);
-    U.uPush.value = to === 0 ? 1.1 * Math.pow(peak, 1.3) : 0;
+    U.uWarm.value = 1.0 - smoothstep(0.60, 0.98, nf);
+    U.uPush.value = 0.40 * peak;
   } else {
     U.uWarm.value = to === 1 ? 0.0 : 0.6;
     U.uPush.value = 0;
@@ -904,5 +905,6 @@ if (dbg === 'in' || dbg === 'out') {
   window.__ready = true;
 }
 window.__setNight = setNight;
+window.__S = S;
 window.__moonMat = moonMat;
 window.__U = U;
