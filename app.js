@@ -451,7 +451,7 @@ const coronaMat = new THREE.ShaderMaterial({
     void main(){
       float r = length(vPos);
       float w = max(1.6, uMoonR * mix(0.020, 0.044, uNight));
-      float ring = exp(-pow((r - uMoonR * 1.000) / w, 2.0)) * mix(0.30, 0.235, uNight);
+      float ring = exp(-pow((r - uMoonR * mix(1.000, 0.988, uNight)) / w, 2.0)) * mix(0.30, 0.235, uNight);
       ring += exp(-pow((r - uMoonR * 1.004) / (w * 2.4), 2.0)) * 0.13;
       float glow = exp(-max(0.0, r - uMoonR) / (uMoonR * mix(0.13, 0.185, uNight))) * mix(0.15, 0.21, uNight);
       float lowBias = 0.97 + mix(0.14, 0.05, uNight) * (vPos.y / uMoonR) + mix(0.07, 0.03, uNight) * (-vPos.x / uMoonR);
@@ -514,10 +514,10 @@ const moonMat = new THREE.ShaderMaterial({
       float sunward = clamp(N.x * 0.85 + 0.15, 0.0, 1.0);
       float bloom = pow(1.0 - ndv, 1.80) * smoothstep(0.10, 0.75, sunward);
       col += vec3(0.98, 0.96, 0.93) * bloom * 2.40 * (1.0 - uNight);
-      float rim = mix(pow(1.0 - ndv, 4.2), pow(1.0 - ndv, 2.0), uNight);
+      float rim = pow(1.0 - ndv, 4.2);
       col += vec3(1.0, 0.965, 0.905) * rim * uRim;
       col = mix(col, col * vec3(0.88, 0.95, 1.07), uNight);
-      col += alb * vec3(0.092, 0.097, 0.116) * pow(ndv, 1.80) * uNight;
+      col += (vec3(0.235, 0.244, 0.292) * (alb.r - 0.69) + vec3(0.050, 0.053, 0.064)) * pow(ndv, 2.00) * uNight;
       col += vec3(0.30, 0.32, 0.36) * pow(1.0 - ndv, 9.0) * uNight * 0.10;
       gl_FragColor = vec4(col, 1.0);
     }
