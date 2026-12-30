@@ -60,7 +60,7 @@ function makeMoonTexture() {
     const c2 = document.createElement('canvas');
     c2.width = img.width; c2.height = img.height;
     const g2 = c2.getContext('2d');
-    g2.filter = 'blur(3.2px)';
+    g2.filter = 'blur(3.7px)';
     g2.drawImage(img, 18, 0, img.width - 36, img.height, 0, 0, c2.width, c2.height);
     g2.filter = 'none';
     const BW = 72;
@@ -409,7 +409,7 @@ const moonMat = new THREE.ShaderMaterial({
       vec3 N = normalize(vN);
       vec3 V = vec3(0.0, 0.0, 1.0);
       vec3 alb = texture2D(uTex, vec2(fract(vUv.x + uTexRot), vUv.y)).rgb;
-      alb = mix(vec3(0.615), alb, 0.70) * vec3(1.045, 1.005, 0.945);
+      alb = mix(vec3(0.615), alb, 0.75) * vec3(1.045, 1.005, 0.945);
       float ndl = dot(N, uLight);
       float diff = pow(clamp(ndl * 0.5 + 0.5, 0.0, 1.0), 1.45);
       float amb = mix(0.718, 0.050, uNight);
@@ -425,6 +425,9 @@ const moonMat = new THREE.ShaderMaterial({
       float bloom = pow(1.0 - ndv, 3.10) * smoothstep(0.10, 0.80, sunward);
       col += vec3(1.00, 0.93, 0.84) * bloom * 0.95 * (1.0 - uNight);
       col += vec3(1.00, 0.88, 0.72) * pow(1.0 - ndv, 3.20) * smoothstep(0.35, 0.95, lowr) * 0.55 * (1.0 - uNight);
+      float lobeDir = smoothstep(0.24, 0.99, N.x * 0.80 + N.y * 0.46);
+      float lobe = pow(1.0 - ndv, 2.45) * lobeDir;
+      col += vec3(1.000, 0.988, 0.958) * lobe * 0.45 * (1.0 - uNight);
       float rim = pow(1.0 - ndv, 4.2);
       col += vec3(1.0, 0.965, 0.905) * rim * uRim;
       col = mix(col, col * vec3(0.88, 0.95, 1.07), uNight);
@@ -518,7 +521,7 @@ const starMat = new THREE.ShaderMaterial({
       a += exp(-pow(r / 0.85, 2.0)) * 0.20;
       a += exp(-pow(r / 1.90, 2.0)) * 0.055;
       a *= mix(1.0, 0.85, vS);
-      gl_FragColor = vec4(vC * a * vA * uNight * 0.72, 1.0);
+      gl_FragColor = vec4(vC * a * vA * uNight * 0.92, 1.0);
     }
   `,
   transparent: true,
@@ -526,7 +529,7 @@ const starMat = new THREE.ShaderMaterial({
   depthWrite: false,
   depthTest: true,
 });
-const stars = new THREE.Points(buildStars(300), starMat);
+const stars = new THREE.Points(buildStars(430), starMat);
 stars.position.z = -60;
 stars.renderOrder = 2;
 scene.add(stars);
@@ -551,7 +554,7 @@ function buildVortex(count, innerR, outerR) {
   const rnd = mulberry32(4242);
   const unit = innerR / 100;
   const CL = 8; const clus = [];
-  for (let i = 0; i < CL; i++) clus.push(2.05 + ((i / (CL - 1)) - 0.5) * 4.30 + (rnd() - 0.5) * 0.20);
+  for (let i = 0; i < CL; i++) clus.push(2.05 + ((i / (CL - 1)) - 0.5) * 5.20 + (rnd() - 0.5) * 0.20);
   let vp = 0, ip = 0;
   for (let i = 0; i < count; i++) {
     const collar = rnd() < 0.25;
@@ -559,11 +562,11 @@ function buildVortex(count, innerR, outerR) {
                       : innerR + (outerR - innerR) * Math.pow(rnd(), 1.40);
     const a0 = collar ? rnd() * Math.PI * 2
                       : (rnd() < 0.06 ? rnd() * Math.PI * 2
-                                      : (rnd() < 0.08 ? 2.05 + (rnd() - 0.5) * 4.30
+                                      : (rnd() < 0.08 ? 2.05 + (rnd() - 0.5) * 5.20
                                                       : clus[(rnd() * CL) | 0] + (rnd() + rnd() + rnd() - 1.5) * 0.34));
     const lenPx = collar
       ? (8 + rnd() * 20) * unit
-      : (26 + Math.pow(rnd(), 1.35) * 46) * unit * (1.05 - 0.20 * (rr / outerR));
+      : (32 + Math.pow(rnd(), 1.35) * 54) * unit * (1.05 - 0.20 * (rr / outerR));
     const dth = (lenPx / Math.max(rr, 1.0)) * (0.35 + rnd() * 0.50) * (rnd() < 0.85 ? -1 : 1);
     const dr = lenPx * (0.40 + rnd() * 0.40);
     const w = (collar ? 3.00 + rnd() * 3.40 : 2.40 + rnd() * 3.20) * unit;
