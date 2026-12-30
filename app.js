@@ -788,6 +788,9 @@ function applyState() {
   moon.position.set(rpx, rpy, 0);
   vortex.position.set(rpx, rpy, -50);
   trackMat.uniforms.uMoonX.value = moonX;
+  // the moon itself turns: ~47 deg per moon radius of travel, measured off the reel
+  const moonFrac = (L.nightX - L.dayX) !== 0 ? (moonX - L.dayX) / (L.nightX - L.dayX) : 0;
+  moonMat.uniforms.uTexRot.value = -0.16 + 0.34 * moonFrac;
   moonShadow.position.set(rpx, rpy - L.moonR * 0.20, -30);
   corona.position.set(rpx, rpy, 10);
   button.style.transform = roll ? 'rotate(' + (roll * 180 / Math.PI).toFixed(2) + 'deg)' : '';
@@ -906,5 +909,12 @@ if (dbg === 'in' || dbg === 'out') {
 }
 window.__setNight = setNight;
 window.__S = S;
+window.__moonInfo = () => {
+  const a = new THREE.Vector3(); moon.getWorldPosition(a);
+  const b = a.clone(); b.x += L.moonR;
+  a.project(camera); b.project(camera);
+  const W = window.innerWidth, H = window.innerHeight;
+  return { cx: (a.x * 0.5 + 0.5) * W, cy: (-a.y * 0.5 + 0.5) * H, rpx: Math.abs(b.x - a.x) * 0.5 * W };
+};
 window.__moonMat = moonMat;
 window.__U = U;
