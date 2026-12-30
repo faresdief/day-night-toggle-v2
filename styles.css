@@ -258,7 +258,7 @@ html[data-theme="night"] .track {
   width: calc(var(--track-h) - 2 * var(--pad) - 14px);
   height: calc(var(--track-h) - 2 * var(--pad) - 14px);
   margin-top: calc((var(--track-h) - 2 * var(--pad) - 14px) / -2);
-  opacity: .30;
+  opacity: .45;
   transition: opacity var(--swap) var(--ease);
 }
 
