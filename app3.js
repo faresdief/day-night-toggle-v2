@@ -296,7 +296,7 @@ const trackMat = new THREE.ShaderMaterial({
     void main(){
       vec2 p = vPos;
       float d = sdRR(p, vec2(uPillW * 0.5, uPillH * 0.5), uPillH * 0.5);
-      float aa = mix(2.0, 22.0, uNight);
+      float aa = mix(3.6, 22.0, uNight);
       float inside = smoothstep(aa * 0.5, -aa * 0.5, d);
       float dd = max(0.0, -d);
       float v = p.y / uPillH + 0.5;
@@ -325,16 +325,16 @@ const trackMat = new THREE.ShaderMaterial({
 
       // groove line hugging the inner edge
       float gw = max(1.0, uPillH * 0.008);
-      float groove = exp(-pow((dd - gw * 2.2) / (gw * 1.35), 2.0)) * mix(0.070, 0.007, uNight) * smoothstep(0.95, 0.10, v);
+      float groove = exp(-pow((dd - gw * 2.2) / (gw * 1.35), 2.0)) * mix(0.055, 0.007, uNight) * smoothstep(0.95, 0.10, v);
       // dark lip right at the edge
-      float lip = exp(-dd / (gw * 1.9)) * mix(0.032, 0.003, uNight);
+      float lip = exp(-dd / (gw * 1.9)) * mix(0.022, 0.003, uNight) * (1.0 - 0.80 * exp(-ds / (uPillH * 0.62)));
       vec3 col = inner + groove - lip;
       col += vec3(0.020, 0.021, 0.026) * exp(-dd / (gw * 2.6)) * smoothstep(0.34, 0.98, v) * uNight * 0.30;
 
       // ---- outer drop shadow
       float dOut = max(0.0, d);
-      float sh = exp(-dOut / (uPillH * 0.050)) * 0.13;
-      float sh2 = exp(-dOut / (uPillH * 0.34)) * 0.026;
+      float sh = exp(-dOut / (uPillH * 0.070)) * 0.115;
+      float sh2 = exp(-dOut / (uPillH * 0.40)) * 0.030;
       vec3 shadowCol = mix(vec3(0.30, 0.28, 0.26), vec3(0.0), uNight);
       float finalA = inside + (1.0 - inside) * (sh + sh2) * mix(1.0, 0.10, uNight);
       vec3 finalCol = mix(shadowCol, col, inside);
@@ -393,10 +393,10 @@ const haloMat = new THREE.ShaderMaterial({
       float x = max(0.0, r - R * 0.97);
       float inner = exp(-x / (R * 0.070)) * 0.012;
       float mid   = exp(-x / (R * 0.34))  * 0.024;
-      float outer = exp(-x / (R * 1.65))  * 0.050 * (1.0 - uNight * 0.55);
+      float outer = exp(-x / (R * 1.70))  * 0.056 * (1.0 - uNight * 0.55);
       float h = (inner + mid) * (1.0 - uNight * 0.97) + outer;
       float window = 1.0 - smoothstep(half_ * 0.40, half_ * 0.96, r);
-      vec3 warm = mix(vec3(1.0, 0.960, 0.640), vec3(1.0, 0.995, 0.900), clamp(inner * 14.0, 0.0, 1.0));
+      vec3 warm = mix(vec3(1.0, 0.975, 0.860), vec3(1.0, 0.998, 0.940), clamp(inner * 14.0, 0.0, 1.0));
       vec3 cool = vec3(0.93, 0.95, 1.0);
       vec3 col = mix(warm, cool, uNight * 0.72);
       float inten = 1.0;
@@ -421,9 +421,11 @@ const sunCoreMat = new THREE.ShaderMaterial({
     uniform float uSunR, uNight, uEclipse;
     void main(){
       float r = length(vPos) / uSunR;
-      float a = smoothstep(1.020, 0.945, r) * (1.0 - uEclipse);
-      float e = pow(clamp(r, 0.0, 1.0), 3.6);
+      float a = smoothstep(1.012, 0.998, r) * (1.0 - uEclipse);
+      float e = pow(clamp(r, 0.0, 1.0), 5.2);
       vec3 c = mix(vec3(1.0, 1.0, 0.958), vec3(1.0, 0.978, 0.772), e);
+      float band = smoothstep(0.945, 0.990, clamp(r, 0.0, 1.0));
+      c = mix(c, vec3(1.0, 0.962, 0.690), band);
       gl_FragColor = vec4(c, a);
     }
   `,
@@ -476,7 +478,7 @@ const moonTex = makeMoonTexture();
 const moonMat = new THREE.ShaderMaterial({
   uniforms: {
     uTex: { value: moonTex },
-    uLight: { value: new THREE.Vector3(0.52, 0.46, 0.72).normalize() },
+    uLight: { value: new THREE.Vector3(-0.46, 0.42, 0.78).normalize() },
     uNight: { value: 0 },
     uRim: { value: 0 },
   },
@@ -501,8 +503,8 @@ const moonMat = new THREE.ShaderMaterial({
       vec3 alb = texture2D(uTex, vUv).rgb;
       float ndl = dot(N, uLight);
       float diff = pow(clamp(ndl * 0.5 + 0.5, 0.0, 1.0), 1.45);
-      float amb = mix(0.840, 0.050, uNight);
-      float dstr = mix(0.400, 0.026, uNight);
+      float amb = mix(0.900, 0.050, uNight);
+      float dstr = mix(0.300, 0.026, uNight);
       vec3 col = alb * (amb + diff * dstr);
       float ndv = clamp(dot(N, V), 0.0, 1.0);
       col *= mix(0.795, 1.0, pow(ndv, 0.52));
@@ -510,8 +512,8 @@ const moonMat = new THREE.ShaderMaterial({
       float spec = pow(clamp(dot(R, V), 0.0, 1.0), 26.0);
       col += vec3(0.020, 0.020, 0.019) * spec * (1.0 - uNight);
       float sunward = clamp(N.x * 0.85 + 0.15, 0.0, 1.0);
-      float bloom = pow(1.0 - ndv, 1.15) * smoothstep(0.10, 0.75, sunward);
-      col += vec3(1.05, 1.02, 0.98) * bloom * (1.0 - uNight);
+      float bloom = pow(1.0 - ndv, 2.40) * smoothstep(0.10, 0.75, sunward);
+      col += vec3(0.98, 0.96, 0.93) * bloom * (1.0 - uNight);
       float rim = pow(1.0 - ndv, 4.2);
       col += vec3(0.92, 0.94, 1.0) * rim * uRim;
       col = mix(col, col * vec3(0.88, 0.95, 1.07), uNight);
@@ -765,7 +767,7 @@ function layout() {
   const pillW = pillH * 2.107;
   L.pillH = pillH; L.pillW = pillW;
   L.moonR = pillH * 0.432;
-  L.sunR = pillH * 0.393;
+  L.sunR = pillH * 0.415;
   L.dayX = -pillH * 0.561;
   L.sunX = pillH * 0.604;
   L.nightX = L.sunX;
