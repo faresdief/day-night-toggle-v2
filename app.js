@@ -60,7 +60,7 @@ function makeMoonTexture() {
     const c2 = document.createElement('canvas');
     c2.width = img.width; c2.height = img.height;
     const g2 = c2.getContext('2d');
-    g2.filter = 'blur(1.8px)';
+    g2.filter = 'blur(3.2px)';
     g2.drawImage(img, 18, 0, img.width - 36, img.height, 0, 0, c2.width, c2.height);
     g2.filter = 'none';
     const BW = 72;
@@ -409,7 +409,7 @@ const moonMat = new THREE.ShaderMaterial({
       vec3 N = normalize(vN);
       vec3 V = vec3(0.0, 0.0, 1.0);
       vec3 alb = texture2D(uTex, vec2(fract(vUv.x + uTexRot), vUv.y)).rgb;
-      alb = mix(vec3(0.615), alb, 0.80) * vec3(1.035, 1.005, 0.955);
+      alb = mix(vec3(0.615), alb, 0.70) * vec3(1.045, 1.005, 0.945);
       float ndl = dot(N, uLight);
       float diff = pow(clamp(ndl * 0.5 + 0.5, 0.0, 1.0), 1.45);
       float amb = mix(0.718, 0.050, uNight);
@@ -422,9 +422,9 @@ const moonMat = new THREE.ShaderMaterial({
       col += vec3(0.020, 0.020, 0.019) * spec * (1.0 - uNight);
       float sunward = clamp(N.x * 0.85 + 0.15, 0.0, 1.0);
       float lowr = clamp(N.x * 0.70 - N.y * 0.55 + 0.30, 0.0, 1.0);
-      float bloom = pow(1.0 - ndv, 2.30) * smoothstep(0.10, 0.80, sunward);
-      col += vec3(1.00, 0.93, 0.84) * bloom * 1.55 * (1.0 - uNight);
-      col += vec3(1.00, 0.88, 0.72) * pow(1.0 - ndv, 2.60) * smoothstep(0.25, 0.95, lowr) * 1.15 * (1.0 - uNight);
+      float bloom = pow(1.0 - ndv, 3.10) * smoothstep(0.10, 0.80, sunward);
+      col += vec3(1.00, 0.93, 0.84) * bloom * 0.95 * (1.0 - uNight);
+      col += vec3(1.00, 0.88, 0.72) * pow(1.0 - ndv, 3.20) * smoothstep(0.35, 0.95, lowr) * 0.55 * (1.0 - uNight);
       float rim = pow(1.0 - ndv, 4.2);
       col += vec3(1.0, 0.965, 0.905) * rim * uRim;
       col = mix(col, col * vec3(0.88, 0.95, 1.07), uNight);
@@ -550,23 +550,23 @@ function buildVortex(count, innerR, outerR) {
   const idx = new Uint32Array(count * tri);
   const rnd = mulberry32(4242);
   const unit = innerR / 100;
-  const CL = 15; const clus = [];
-  for (let i = 0; i < CL; i++) clus.push(2.05 + (rnd() - 0.5) * 2.70);
+  const CL = 8; const clus = [];
+  for (let i = 0; i < CL; i++) clus.push(2.05 + ((i / (CL - 1)) - 0.5) * 4.30 + (rnd() - 0.5) * 0.20);
   let vp = 0, ip = 0;
   for (let i = 0; i < count; i++) {
-    const collar = rnd() < 0.30;
+    const collar = rnd() < 0.25;
     const rr = collar ? innerR * (1.0 + rnd() * 0.22)
-                      : innerR + (outerR - innerR) * Math.pow(rnd(), 1.15);
+                      : innerR + (outerR - innerR) * Math.pow(rnd(), 1.40);
     const a0 = collar ? rnd() * Math.PI * 2
-                      : (rnd() < 0.24 ? rnd() * Math.PI * 2
-                                      : (rnd() < 0.20 ? 2.05 + (rnd() - 0.5) * 2.70
-                                                      : clus[(rnd() * CL) | 0] + (rnd() + rnd() + rnd() - 1.5) * 0.55));
+                      : (rnd() < 0.06 ? rnd() * Math.PI * 2
+                                      : (rnd() < 0.08 ? 2.05 + (rnd() - 0.5) * 4.30
+                                                      : clus[(rnd() * CL) | 0] + (rnd() + rnd() + rnd() - 1.5) * 0.34));
     const lenPx = collar
       ? (8 + rnd() * 20) * unit
-      : (40 + Math.pow(rnd(), 1.50) * 110) * unit * (0.80 + 0.40 * (rr / outerR));
+      : (26 + Math.pow(rnd(), 1.35) * 46) * unit * (1.05 - 0.20 * (rr / outerR));
     const dth = (lenPx / Math.max(rr, 1.0)) * (0.35 + rnd() * 0.50) * (rnd() < 0.85 ? -1 : 1);
     const dr = lenPx * (0.40 + rnd() * 0.40);
-    const w = (collar ? 4.20 + rnd() * 6.00 : 3.80 + rnd() * 6.40) * unit;
+    const w = (collar ? 3.00 + rnd() * 3.40 : 2.40 + rnd() * 3.20) * unit;
     const s = collar ? 0.85 + rnd() * 0.15 : rnd() * 0.60;
     const rn = clamp((rr - innerR) / (outerR - innerR), 0, 1);
     const ca = COOL[(rnd() * COOL.length) | 0];
@@ -646,9 +646,9 @@ const vortexMat = new THREE.ShaderMaterial({
     void main(){
       float taper = smoothstep(0.0, 0.05, vT) * (1.0 - 0.72 * vT);
       vec3 c = mix(vCool, vWarm, clamp(uWarm * 1.35 + 0.42, 0.0, 1.0));
-      float radial = smoothstep(0.0, 0.03, vR) * mix(1.0, 0.35, pow(vR, 0.75));
+      float radial = smoothstep(0.0, 0.03, vR) * mix(1.0, 0.55, pow(vR, 0.75));
       float b = 0.35 + 0.65 * vSeed;
-      gl_FragColor = vec4(c * taper * uVortex * b * radial * 0.50, 1.0);
+      gl_FragColor = vec4(c * taper * uVortex * b * radial * 0.85, 1.0);
     }
   `,
   transparent: true,
@@ -657,7 +657,7 @@ const vortexMat = new THREE.ShaderMaterial({
   depthTest: true,
   side: THREE.DoubleSide,
 });
-let vortexGeo = buildVortex(13000, 110, 430);
+let vortexGeo = buildVortex(42000, 110, 430);
 const vortex = new THREE.Mesh(vortexGeo, vortexMat);
 vortex.position.z = -35;
 vortex.renderOrder = 3;
