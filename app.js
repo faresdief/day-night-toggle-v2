@@ -454,7 +454,7 @@ const coronaMat = new THREE.ShaderMaterial({
       float ring = exp(-pow((r - uMoonR * 1.000) / w, 2.0)) * 0.30;
       ring += exp(-pow((r - uMoonR * 1.004) / (w * 2.4), 2.0)) * 0.13;
       float glow = exp(-max(0.0, r - uMoonR) / (uMoonR * 0.13)) * 0.15;
-      float lowBias = 0.95 + 0.14 * (vPos.y / uMoonR) + 0.07 * (-vPos.x / uMoonR);
+      float lowBias = 0.97 + mix(0.14, 0.05, uNight) * (vPos.y / uMoonR) + mix(0.07, 0.03, uNight) * (-vPos.x / uMoonR);
       float ds = length(vPos - uSunOffset);
       float behind = exp(-max(0.0, ds - uSunR * 0.86) / (uSunR * 0.46));
       float a = (ring + glow) * behind * uEclipse * lowBias;
@@ -515,8 +515,9 @@ const moonMat = new THREE.ShaderMaterial({
       float bloom = pow(1.0 - ndv, 1.80) * smoothstep(0.10, 0.75, sunward);
       col += vec3(0.98, 0.96, 0.93) * bloom * 2.40 * (1.0 - uNight);
       float rim = pow(1.0 - ndv, 4.2);
-      col += vec3(0.92, 0.94, 1.0) * rim * uRim;
+      col += vec3(1.0, 0.965, 0.905) * rim * uRim;
       col = mix(col, col * vec3(0.88, 0.95, 1.07), uNight);
+      col += alb * vec3(0.052, 0.055, 0.066) * pow(ndv, 2.20) * uNight;
       col += vec3(0.30, 0.32, 0.36) * pow(1.0 - ndv, 9.0) * uNight * 0.10;
       gl_FragColor = vec4(col, 1.0);
     }
@@ -623,7 +624,7 @@ scene.add(stars);
 /* star-trail vortex                                                   */
 /* ------------------------------------------------------------------ */
 const COOL = [[1.00, 0.34, 0.55], [0.96, 0.24, 0.62], [0.74, 0.42, 1.00], [0.52, 0.48, 1.00], [0.92, 0.46, 0.78], [1.00, 0.55, 0.72]];
-const WARM = [[1.00, 0.62, 0.26], [1.00, 0.80, 0.42], [1.00, 0.44, 0.22], [1.00, 0.90, 0.62], [1.00, 0.34, 0.30], [1.00, 0.55, 0.52], [0.98, 0.72, 0.66]];
+const WARM = [[1.00, 0.72, 0.30], [1.00, 0.84, 0.45], [1.00, 0.66, 0.24], [1.00, 0.92, 0.62], [1.00, 0.76, 0.38], [1.00, 0.88, 0.52], [0.99, 0.70, 0.34]];
 
 function buildVortex(count, innerR, outerR) {
   const segs = 9;
@@ -640,25 +641,26 @@ function buildVortex(count, innerR, outerR) {
   const unit = innerR / 100;
   let vp = 0, ip = 0;
   for (let i = 0; i < count; i++) {
-    const collar = rnd() < 0.58;
-    const rr = collar ? innerR * (1.0 + rnd() * 0.20)
-                      : innerR + (outerR - innerR) * Math.pow(rnd(), 1.20);
+    const collar = rnd() < 0.50;
+    const rr = collar ? innerR * (1.0 + rnd() * 0.55)
+                      : innerR + (outerR - innerR) * Math.pow(rnd(), 1.85);
     const a0 = collar ? rnd() * Math.PI * 2
-                      : 2.15 + (rnd() - 0.5) * 3.10;
+                      : 2.10 + (rnd() - 0.5) * 3.20;
     const lenPx = collar
-      ? (7 + rnd() * 26) * unit
-      : (24 + Math.pow(rnd(), 1.70) * 90) * unit * (0.75 + 0.50 * (rr / outerR));
-    const drift = (rnd() - 0.5) * 0.60;
-    const w = (1.30 + rnd() * 3.10) * unit;
-    const s = rnd();
+      ? (10 + rnd() * 30) * unit
+      : (14 + Math.pow(rnd(), 1.60) * 46) * unit * (0.80 + 0.40 * (rr / outerR));
+    const dth = (lenPx / Math.max(rr, 1.0)) * (0.85 + rnd() * 0.90) * (rnd() < 0.85 ? -1 : 1);
+    const dr = lenPx * (0.08 + rnd() * 0.30);
+    const w = (collar ? 1.20 + rnd() * 2.20 : 1.00 + rnd() * 2.20) * unit;
+    const s = collar ? 0.85 + rnd() * 0.15 : rnd() * 0.60;
     const rn = clamp((rr - innerR) / (outerR - innerR), 0, 1);
     const ca = COOL[(rnd() * COOL.length) | 0];
     const cb = WARM[(rnd() * WARM.length) | 0];
     const base = vp;
     for (let k = 0; k <= segs; k++) {
       const t = k / segs;
-      const ang = a0 + drift * t;
-      const rr2 = rr + lenPx * t;
+      const ang = a0 + dth * t;
+      const rr2 = rr + dr * t;
       const ca2 = Math.cos(ang), sa2 = Math.sin(ang);
       const px = ca2 * rr2, py = sa2 * rr2;
       const hw = w * 0.5 * (1.0 - 0.85 * t);
@@ -729,9 +731,9 @@ const vortexMat = new THREE.ShaderMaterial({
     void main(){
       float taper = smoothstep(0.0, 0.05, vT) * (1.0 - 0.72 * vT);
       vec3 c = mix(vCool, vWarm, clamp(uWarm * 1.35 + 0.42, 0.0, 1.0));
-      float radial = smoothstep(0.0, 0.07, vR) * mix(1.0, 0.45, pow(vR, 0.80));
+      float radial = smoothstep(0.0, 0.03, vR) * mix(1.0, 0.35, pow(vR, 0.75));
       float b = 0.35 + 0.65 * vSeed;
-      gl_FragColor = vec4(c * taper * uVortex * b * radial * 1.90, 1.0);
+      gl_FragColor = vec4(c * taper * uVortex * b * radial * 1.35, 1.0);
     }
   `,
   transparent: true,
@@ -800,7 +802,7 @@ function layout() {
   button.style.height = pillH + 'px';
 
   vortex.geometry.dispose();
-  vortexGeo = buildVortex(2600, L.moonR * 1.02, L.moonR * 3.2);
+  vortexGeo = buildVortex(2000, L.moonR * 1.02, L.moonR * 2.6);
   vortex.geometry = vortexGeo;
 
   applyState();
@@ -877,7 +879,7 @@ function applyState() {
   // moon lighting
   const moonNight = smoothstep(0.35, 0.92, nf);
   moonMat.uniforms.uNight.value = moonNight;
-  moonMat.uniforms.uRim.value = moonNight * 0.16 + Math.pow(cover, 2.0) * 0.10 + (1 - moonNight) * 0.14;
+  moonMat.uniforms.uRim.value = moonNight * 0.34 + Math.pow(cover, 2.0) * 0.10 + (1 - moonNight) * 0.14;
 
   // vortex
   const steady = 0.0;
