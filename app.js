@@ -978,3 +978,48 @@ window.__moonInfo = () => {
 };
 window.__moonMat = moonMat;
 window.__U = U;
+
+/* ============ motion upgrade — the toggle stretches while pressed (2026-12-31) ============
+   The switch itself is drawn by the pill shader, so the stretch is applied to the
+   shader's own pill dimensions and springs back on release. Existing geometry,
+   colours and layout are untouched. */
+(function () {
+  if (window.__dnPress) return;
+  window.__dnPress = true;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var s = 0, v = 0, target = 0, raf = 0, last = 0;
+  var K = 340, C = 15, STRETCH = 0.055, SQUASH = 0.035;
+
+  function apply() {
+    if (!L.pillW || !L.pillH) return;
+    U.uPillW.value = L.pillW * (1 + STRETCH * s);
+    U.uPillH.value = L.pillH * (1 - SQUASH * s);
+  }
+
+  function step(now) {
+    if (!last) last = now;
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    var steps = Math.max(1, Math.ceil(dt / 0.004));
+    var h = dt / steps;
+    for (var i = 0; i < steps; i++) {
+      v += (-K * (s - target) - C * v) * h;
+      s += v * h;
+    }
+    if (Math.abs(s - target) < 0.0005 && Math.abs(v) < 0.01) { s = target; v = 0; apply(); raf = 0; last = 0; return }
+    apply();
+    raf = requestAnimationFrame(step);
+  }
+
+  function go(to) {
+    target = to;
+    if (!raf) { last = 0; raf = requestAnimationFrame(step) }
+  }
+
+  button.addEventListener('pointerdown', function () { go(1) });
+  button.addEventListener('pointerup', function () { go(0) });
+  button.addEventListener('pointercancel', function () { go(0) });
+  button.addEventListener('pointerleave', function () { go(0) });
+  button.addEventListener('blur', function () { go(0) });
+})();
